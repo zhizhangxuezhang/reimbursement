@@ -7,6 +7,8 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +25,7 @@ import javax.annotation.Resource;
 @Api(tags = {"登陆接口"})
 @RequestMapping("/login")
 public class LoginController {
+    private static final Logger log = LoggerFactory.getLogger(LoginController.class);
 
     @Resource
     private LoginService loginService;
@@ -40,7 +43,8 @@ public class LoginController {
         try {
             open_id = loginService.login(code);
         }catch (Exception e){
-            return ResultUtil.Error("500","登陆失败：",e.toString());
+            log.error("登陆失败", e);
+            return ResultUtil.Error("500","登陆失败：",null);
         }
         return ResultUtil.Success(open_id);
     }

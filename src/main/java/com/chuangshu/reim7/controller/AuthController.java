@@ -10,6 +10,8 @@ import com.chuangshu.reim7.service.StudentService;
 import com.chuangshu.reim7.service.WorkerService;
 import com.chuangshu.reim7.service.impl.FileUploadService;
 import io.swagger.annotations.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 /**
  * @author Guo Jiaqi
@@ -28,6 +31,8 @@ import javax.annotation.Resource;
 @Api(tags = {"认证接口"})
 @RequestMapping("/auth")
 public class AuthController {
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
     @Resource
     private AuthService authService;
     @Autowired
@@ -46,20 +51,20 @@ public class AuthController {
     })
     public Result bodyCard_z(@ApiParam(value = "身份证正面",required = true) MultipartFile bodyCard_z,String open_id){
         //判断参数是否为空
-        if (bodyCard_z==null) {
+        if (bodyCard_z==null||open_id==null) {
             return ResultUtil.Error("500","存在未填写的字段",null);
         }
-        System.out.println();
+        String url;
         try {
             FileUploadResult upload = fileUploadService.upload(bodyCard_z);
             String name = upload.getName();
-            System.out.println(name);
             redisTemplate.opsForValue().set(open_id+"4",name);
+            url = redisTemplate.opsForValue().get(open_id+"4");
         }catch (Exception e){
-            return ResultUtil.Error("500","提交身份证正面失败",e.toString());
+            log.error("提交身份证正面失败", e);
+            return ResultUtil.Error("500","提交身份证正面失败",null);
         }
-        System.out.println(redisTemplate.opsForValue().get(open_id)+"4");
-        return ResultUtil.Success(redisTemplate.opsForValue().get(open_id)+"4");
+        return ResultUtil.Success(url);
 
     }
     @PostMapping("/bodycard_f")
@@ -69,20 +74,20 @@ public class AuthController {
     })
     public Result bodyCard_f(@ApiParam(value = "身份证反面",required = true) MultipartFile bodyCard_f,String open_id){
         //判断参数是否为空
-        if (bodyCard_f==null) {
+        if (bodyCard_f==null||open_id==null) {
             return ResultUtil.Error("500","存在未填写的字段",null);
         }
-        System.out.println();
+        String url;
         try {
             FileUploadResult upload = fileUploadService.upload(bodyCard_f);
             String name = upload.getName();
-            System.out.println(name);
             redisTemplate.opsForValue().set(open_id+"5",name);
+            url = redisTemplate.opsForValue().get(open_id+"5");
         }catch (Exception e){
-            return ResultUtil.Error("500","提交身份证正面失败",e.toString());
+            log.error("提交身份证反面失败", e);
+            return ResultUtil.Error("500","提交身份证反面失败",null);
         }
-        System.out.println(redisTemplate.opsForValue().get(open_id+"5"));
-        return ResultUtil.Success(redisTemplate.opsForValue().get(open_id)+"5");
+        return ResultUtil.Success(url);
 
     }
 
@@ -102,18 +107,18 @@ public class AuthController {
         if (open_id==null||name==null||college==null||myclass==null||school_num==null) {
             return ResultUtil.Error("500","存在未填写的字段",null);
         }
-        System.out.println(authService.selstu(open_id)==null);
-        if(authService.selstu(open_id).isEmpty()){
+        List<Student> exist = authService.selstu(open_id);
+        if(exist == null || exist.isEmpty()){
             //该用户还没认证
             try {
 
                 String z_url = redisTemplate.opsForValue().get(open_id+"4");
                 String f_url = redisTemplate.opsForValue().get(open_id+"5");
                 Student student = new Student(null,open_id,name,college,myclass,school_num,z_url,f_url);
-                System.out.println(student+"ffffffff");
                 authService.studentAuth(student);
             }catch (Exception e){
-                return ResultUtil.Error("500","提交学生认证信息出现错误：",e.toString());
+                log.error("提交学生认证信息出现错误", e);
+                return ResultUtil.Error("500","提交学生认证信息出现错误：",null);
             }
             return ResultUtil.Success(null);
         }else{
@@ -122,10 +127,10 @@ public class AuthController {
                 String z_url = redisTemplate.opsForValue().get(open_id+"4");
                 String f_url = redisTemplate.opsForValue().get(open_id+"5");
                 Student student = new Student(null,open_id,name,college,myclass,school_num,z_url,f_url);
-                System.out.println(student);
                 authService.updstu(student,open_id);
             }catch (Exception e){
-                return ResultUtil.Error("500","提交学生认证信息出现错误",e.toString());
+                log.error("提交学生认证信息出现错误", e);
+                return ResultUtil.Error("500","提交学生认证信息出现错误",null);
             }
             return ResultUtil.Success(null);
         }
@@ -143,14 +148,16 @@ public class AuthController {
         if (open_id==null||name==null||position==null) {
             return ResultUtil.Error("500","存在未填写的字段",null);
         }
-        if(authService.selwor(open_id).isEmpty()){
+        List<Worker> exist = authService.selwor(open_id);
+        if(exist == null || exist.isEmpty()){
             try {
                 String z_url = redisTemplate.opsForValue().get(open_id+"4");
                 String f_url = redisTemplate.opsForValue().get(open_id + "5");
                 Worker worker = new Worker(null,open_id,name,position,z_url,f_url);
                 authService.workerAuth(worker);
             }catch (Exception e){
-                return ResultUtil.Error("500","提交职工信息出现错误：",e.toString());
+                log.error("提交职工信息出现错误", e);
+                return ResultUtil.Error("500","提交职工信息出现错误：",null);
             }
             return ResultUtil.Success(null);
         }else {
@@ -160,7 +167,8 @@ public class AuthController {
                 Worker worker = new Worker(null,open_id,name,position,z_url,f_url);
                 authService.updwor(worker,open_id);
             }catch (Exception e){
-                return ResultUtil.Error("500","提交职工信息出现错误",e.toString());
+                log.error("提交职工信息出现错误", e);
+                return ResultUtil.Error("500","提交职工信息出现错误",null);
             }
             return ResultUtil.Success(null);
         }
