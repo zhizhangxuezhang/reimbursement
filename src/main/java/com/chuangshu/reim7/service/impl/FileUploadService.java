@@ -12,12 +12,15 @@ import com.chuangshu.reim7.result.FileUploadResult;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.util.List;
+import java.util.Locale;
 
 
 /**
@@ -27,9 +30,10 @@ import java.util.List;
  */
 @Service
 public class FileUploadService {
+    private static final Logger log = LoggerFactory.getLogger(FileUploadService.class);
     // 允许上传的格式
     private static final String[] IMAGE_TYPE = new String[]{".bmp", ".jpg",
-            ".jpeg", ".gif", ".png",};
+            ".jpeg", ".gif", ".png", ".pdf"};
     @Autowired
     private OSS ossClient;
     @Autowired
@@ -41,20 +45,33 @@ public class FileUploadService {
      * @date 2019-07-31 11:31
      */
     public FileUploadResult upload(MultipartFile uploadFile) {
-        // 校验图片格式
+        if (uploadFile == null || uploadFile.isEmpty()) {
+            throw new IllegalArgumentException("不支持的文件类型");
+        }
+        // 校验文件格式
+        String fileName = uploadFile.getOriginalFilename();
+        String extension = fileName == null ? "" : StringUtils.substringAfterLast(fileName, ".").toLowerCase(Locale.ROOT);
         boolean isLegal = false;
+        for (String type : IMAGE_TYPE) {
+            if (type.equals("." + extension)) {
+                isLegal = true;
+                break;
+            }
+        }
+        if (!isLegal) {
+            throw new IllegalArgumentException("不支持的文件类型");
+        }
         //封装Result对象，并且将文件的byte数组放置到result对象中
         FileUploadResult fileUploadResult = new FileUploadResult();
 
         //文件新路径
-        String fileName = uploadFile.getOriginalFilename();
         String filePath = getFilePath(fileName);
         // 上传到阿里云
         try {
             ossClient.putObject(aliyunConfig.getBucketName(), filePath, new
                     ByteArrayInputStream(uploadFile.getBytes()));
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("文件上传失败", e);
             //上传失败
             fileUploadResult.setStatus("error");
             return fileUploadResult;
@@ -76,7 +93,7 @@ public class FileUploadService {
                 + "/" + dateTime.toString("MM") + "/"
                 + dateTime.toString("dd") + "/" + System.currentTimeMillis() +
                 RandomUtils.nextInt(100, 9999) + "." +
-                StringUtils.substringAfterLast(sourceFileName, ".");
+                StringUtils.substringAfterLast(sourceFileName, ".").toLowerCase(Locale.ROOT);
     }
 
 
@@ -117,21 +134,15 @@ public class FileUploadService {
      */
     public void exportOssFile(OutputStream os, String objectName) throws IOException {
         // ossObject包含文件所在的存储空间名称、文件名称、文件元信息以及一个输入流。
-        OSSObject ossObject = ossClient.getObject(aliyunConfig.getBucketName(), objectName);
-        // 读取文件内容。
-        BufferedInputStream in = new BufferedInputStream(ossObject.getObjectContent());
-        BufferedOutputStream out = new BufferedOutputStream(os);
-        byte[] buffer = new byte[1024];
-        int lenght = 0;
-        while ((lenght = in.read(buffer)) != -1) {
-            out.write(buffer, 0, lenght);
-        }
-        if (out != null) {
+        try (OSSObject ossObject = ossClient.getObject(aliyunConfig.getBucketName(), objectName);
+             BufferedInputStream in = new BufferedInputStream(ossObject.getObjectContent())) {
+            BufferedOutputStream out = new BufferedOutputStream(os);
+            byte[] buffer = new byte[1024];
+            int lenght;
+            while ((lenght = in.read(buffer)) != -1) {
+                out.write(buffer, 0, lenght);
+            }
             out.flush();
-            out.close();
-        }
-        if (in != null) {
-            in.close();
         }
     }
 }

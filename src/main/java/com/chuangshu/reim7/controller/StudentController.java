@@ -9,6 +9,8 @@ import com.chuangshu.reim7.result.ResultUtil;
 import com.chuangshu.reim7.service.StudentService;
 import com.chuangshu.reim7.service.impl.FileUploadService;
 import io.swagger.annotations.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +34,8 @@ import java.util.List;
 @RequestMapping("/student")
 public class StudentController {
 
+    private static final Logger log = LoggerFactory.getLogger(StudentController.class);
+
     @Resource
     private FileUploadService fileUploadService;
     @Resource
@@ -53,7 +57,8 @@ public class StudentController {
             String name = upload.getName();
             redisTemplate.opsForValue().set(open_id+"1",name);
         }catch (Exception e){
-            return ResultUtil.Error("500","上传转诊证明失败：",e.toString());
+            log.error("上传转诊证明失败", e);
+            return ResultUtil.Error("500","上传转诊证明失败：",null);
         }
         return ResultUtil.Success(redisTemplate.opsForValue().get(open_id+"1"));
     }
@@ -71,7 +76,8 @@ public class StudentController {
             String name = upload.getName();
             redisTemplate.opsForValue().set(open_id+"2",name);
         }catch (Exception e){
-            return ResultUtil.Error("500","上传发票失败：",e.toString());
+            log.error("上传发票失败", e);
+            return ResultUtil.Error("500","上传发票失败：",null);
         }
         return ResultUtil.Success(redisTemplate.opsForValue().get(open_id+"2"));
     }
@@ -89,7 +95,8 @@ public class StudentController {
             String name = upload.getName();
             redisTemplate.opsForValue().set(open_id+"3",name);
         }catch (Exception e){
-            return ResultUtil.Error("500","上传病例失败：",e.toString());
+            log.error("上传病例失败", e);
+            return ResultUtil.Error("500","上传病例失败：",null);
         }
         return ResultUtil.Success(redisTemplate.opsForValue().get(open_id+"3"));
     }
@@ -105,23 +112,13 @@ public class StudentController {
             @ApiImplicitParam(paramType = "query", name = "open_id", dataType = "String", required = true, value = "open_id"),
     })
     public Result apply(String hospital, boolean isHaveProve, String money, Date time, String open_id){
-        /*
-        * 这个接口有点坑，因为转诊证明是可以不用提交的，但是我这个接口没有对其进行判断，所以也就说
-        * 如果对方传过来一个false和无文件，这个时候会被赋值false，但是还是会从缓存中拿出文件然后提交
-        * 但是这样是不对的，所以就是需要先 判断，如果传过来的是true，那就从缓存中拿出文件，如果传过来是
-        * false，那就不要管他
-        *
-        * */
-        if (hospital==null||money==null||time.toString()==null||open_id==null) {
+        if (hospital==null||money==null||time==null||open_id==null) {
             return ResultUtil.Error("500","存在未填写的字段",null);
         }
         Reimbursement reimbursement = new Reimbursement();
         Reimbursement reimbursement1;
-        String changeProveUrl;
-        System.out.println(isHaveProve);
-        if(isHaveProve==true){
-            changeProveUrl = redisTemplate.opsForValue().get(open_id+"1");
-            System.out.println(changeProveUrl);
+        if (isHaveProve) {
+            String changeProveUrl = redisTemplate.opsForValue().get(open_id+"1");
             reimbursement.setChangeProve(changeProveUrl);
         }
         try {
@@ -136,16 +133,15 @@ public class StudentController {
             //转换时间格式
             SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             String date = sdf.format(time);
-            System.out.println("date2:"+date);
 
             reimbursement.setTime(date);
             reimbursement.setState(0);
             reimbursement.setOpen_id(open_id);
-            System.out.println(reimbursement.toString());
             reimbursement1 = studentService.apply(reimbursement);
 
         }catch (Exception e){
-            return ResultUtil.Error("500","提交失败：",e.toString());
+            log.error("提交报销申请失败", e);
+            return ResultUtil.Error("500","提交失败：",null);
         }
         return ResultUtil.Success(reimbursement1);
 
@@ -164,7 +160,8 @@ public class StudentController {
         try {
             myInfoDTO = studentService.myInfo(open_id);
         }catch (Exception e){
-            return ResultUtil.Error("500","显示资料失败：",e.toString());
+            log.error("显示资料失败", e);
+            return ResultUtil.Error("500","显示资料失败：",null);
         }
 
         return ResultUtil.Success(myInfoDTO);
@@ -183,7 +180,8 @@ public class StudentController {
         try {
             myReimDTOS = studentService.myReim(open_id);
         }catch (Exception e){
-            return ResultUtil.Error("500","显示报销失败：",e.toString());
+            log.error("显示报销失败", e);
+            return ResultUtil.Error("500","显示报销失败：",null);
         }
         return ResultUtil.Success(myReimDTOS);
 

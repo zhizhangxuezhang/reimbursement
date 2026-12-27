@@ -30,9 +30,10 @@ public class StudentServiceImpl implements StudentService {
     @Override
     public Reimbursement apply(Reimbursement reimbursement) {
         reimbursementMapper.insert(reimbursement);
-        List<Reimbursement> select = reimbursementMapper.select(reimbursement);
-        Reimbursement reimbursement1 = select.get(0);
-        return reimbursement1;
+        if (reimbursement.getId() == null) {
+            throw new IllegalStateException("报销记录插入失败");
+        }
+        return reimbursementMapper.selectByPrimaryKey(reimbursement.getId());
     }
 
     @Override
@@ -40,6 +41,9 @@ public class StudentServiceImpl implements StudentService {
         Student student1 = new Student();
         student1.setOpen_id(open_id);
         List<Student> students = studentMapper.select(student1);
+        if (students == null || students.isEmpty()) {
+            return null;
+        }
         Student student = students.get(0);
         MyInfoDTO myInfoDTO = new MyInfoDTO(student.getName(),student.getCollege(),student.getMyclass(),student.getSchool_num());
         return myInfoDTO;
@@ -50,20 +54,19 @@ public class StudentServiceImpl implements StudentService {
         Student student1 = new Student();
         student1.setOpen_id(open_id);
         List<Student> students = studentMapper.select(student1);
+        if (students == null || students.isEmpty()) {
+            return null;
+        }
         Student student = students.get(0);
         Reimbursement reimbursement = new Reimbursement();
         reimbursement.setOpen_id(open_id);
 
-        System.out.println(reimbursement.toString());
         List<Reimbursement> reimbursements = reimbursementMapper.select(reimbursement);
 
-        System.out.println(reimbursements.toString());
-
         List<MyReimDTO> list = new ArrayList<>();
-        System.out.println(reimbursements.size());
-        for(int i=0;i<reimbursements.size();i++){
-            MyReimDTO myReimDTO = new MyReimDTO(student.getName(),student.getCollege(),student.getMyclass(),student.getSchool_num(),reimbursements.get(i).getHospital(),reimbursements.get(i).getBingli(),reimbursements.get(i).getIsHaveProve(),reimbursements.get(i).getChangeProve(),reimbursements.get(i).getMoney(),reimbursements.get(i).getTime(),reimbursements.get(i).getBill(),reimbursements.get(i).getState(),reimbursements.get(i).getReim_type(),reimbursements.get(i).getReim_money(),reimbursements.get(i).getReason());
-            list.add(i,myReimDTO);
+        for (Reimbursement item : reimbursements) {
+            MyReimDTO myReimDTO = new MyReimDTO(student.getName(),student.getCollege(),student.getMyclass(),student.getSchool_num(),item.getHospital(),item.getBingli(),item.getIsHaveProve(),item.getChangeProve(),item.getMoney(),item.getTime(),item.getBill(),item.getState(),item.getReim_type(),item.getReim_money(),item.getReason());
+            list.add(myReimDTO);
         }
         return list;
     }

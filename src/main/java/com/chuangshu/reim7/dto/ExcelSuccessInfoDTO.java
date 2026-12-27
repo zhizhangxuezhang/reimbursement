@@ -39,11 +39,11 @@ public class ExcelSuccessInfoDTO implements Serializable{
     private String bill;//发票
     @Excel(name = "看病时间", orderNum = "10", width = 15)
     private String time;//看病时间
-    @Excel(name = "报销类型", orderNum = "0", width = 15)
+    @Excel(name = "报销类型", orderNum = "11", width = 15)
     private String reim_type;//报销类型
-    @Excel(name = "报销金额", orderNum = "11", width = 15)
+    @Excel(name = "报销金额", orderNum = "12", width = 15)
     private String reim_money;//报销金额
-    @Excel(name = "失败原因", orderNum = "12", width = 15)
+    @Excel(name = "失败原因", orderNum = "13", width = 15)
     private String reason;//失败原因
     private Integer state;//状态
 

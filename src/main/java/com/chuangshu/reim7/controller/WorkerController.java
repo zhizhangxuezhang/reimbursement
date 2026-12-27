@@ -10,6 +10,8 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
@@ -25,6 +27,7 @@ import java.util.List;
 @Api(tags = {"职工接口"})
 @RequestMapping("/worker")
 public class WorkerController {
+    private static final Logger log = LoggerFactory.getLogger(WorkerController.class);
 
     @Resource
     private WorkerService workerService;
@@ -44,7 +47,8 @@ public class WorkerController {
         try {
             workerService.verifySuccess(id,reim_type,reim_money);
         }catch (Exception e){
-            return ResultUtil.Error("500","提交失败：",e.toString());
+            log.error("提交失败：", e);
+            return ResultUtil.Error("500","提交失败：",null);
         }
         return ResultUtil.Success(null);
 
@@ -65,7 +69,8 @@ public class WorkerController {
         try {
             workerService.verifyFail(id,reim_type,reim_money,reason);
         }catch (Exception e){
-            return ResultUtil.Error("500","提交错误：",e.toString());
+            log.error("提交错误：", e);
+            return ResultUtil.Error("500","提交错误：",null);
         }
         return ResultUtil.Success(null);
     }
@@ -79,7 +84,8 @@ public class WorkerController {
         try {
             list = workerService.showWantPi();
         }catch (Exception e){
-            return ResultUtil.Error("500","未能显示待批的记录：",e.toString());
+            log.error("未能显示待批的记录：", e);
+            return ResultUtil.Error("500","未能显示待批的记录：",null);
         }
         return ResultUtil.Success(list);
     }
@@ -91,7 +97,8 @@ public class WorkerController {
         try {
             showfail = workerService.showfail();
         }catch (Exception e){
-            return ResultUtil.Error("500","未能显示审核失败的记录：",e.toString());
+            log.error("未能显示审核失败的记录：", e);
+            return ResultUtil.Error("500","未能显示审核失败的记录：",null);
         }
         return ResultUtil.Success(showfail);
     }
@@ -103,7 +110,8 @@ public class WorkerController {
         try {
             list=workerService.importSuccess();
         }catch (Exception e){
-            return ResultUtil.Error("500","显示审核通过记录发生错误",e.toString());
+            log.error("显示审核通过记录发生错误", e);
+            return ResultUtil.Error("500","显示审核通过记录发生错误",null);
         }
         return ResultUtil.Success(list);
     }
@@ -121,7 +129,8 @@ public class WorkerController {
         try {
             worker = workerService.finwor(open_id);
         }catch (Exception e){
-            return ResultUtil.Error("500","职工信息显示失败",e.toString());
+            log.error("职工信息显示失败", e);
+            return ResultUtil.Error("500","职工信息显示失败",null);
         }
         return ResultUtil.Success(worker);
 

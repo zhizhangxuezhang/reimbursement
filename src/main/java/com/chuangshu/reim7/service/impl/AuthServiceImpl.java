@@ -38,6 +38,9 @@ public class AuthServiceImpl implements AuthService {
         Student student1 = new Student();
         student1.setOpen_id(open_id);
         List<Student> select = studentMapper.select(student1);
+        if (select == null || select.isEmpty()) {
+            throw new IllegalStateException("未找到对应学生记录");
+        }
         Student student2 = select.get(0);
         student.setId(student2.getId());
         studentMapper.updateByPrimaryKey(student);
@@ -47,6 +50,9 @@ public class AuthServiceImpl implements AuthService {
         Worker worker1 = new Worker();
         worker1.setOpen_id(open_id);
         List<Worker> select = workerMapper.select(worker1);
+        if (select == null || select.isEmpty()) {
+            throw new IllegalStateException("未找到对应职工记录");
+        }
         Worker worker2 = select.get(0);
         worker.setId(worker2.getId());
         workerMapper.updateByPrimaryKey(worker);
@@ -55,15 +61,13 @@ public class AuthServiceImpl implements AuthService {
     public List<Worker> selwor(String open_id){
         Worker worker = new Worker();
         worker.setOpen_id(open_id);
-        List<Worker> select = workerMapper.select(worker);
-        return select;
+        return workerMapper.select(worker);
     }
     @Override
     public List<Student> selstu(String open_id){
         Student student = new Student();
         student.setOpen_id(open_id);
-        List<Student> select = studentMapper.select(student);
-        return select;
+        return studentMapper.select(student);
     }
 
 }
